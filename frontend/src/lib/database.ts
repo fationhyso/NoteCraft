@@ -1,4 +1,4 @@
-import { compareAsc, parseISO } from 'date-fns';
+import { compareAsc, isValid, parseISO } from 'date-fns';
 import type { DatabaseDef, DateValue, Filter, PageSummary, Property, PropertyType, PropValue, SelectOption, View, ViewType } from '../types';
 import { uid } from './utils';
 
@@ -74,10 +74,15 @@ export function meetingsDatabase(): DatabaseDef {
   return def;
 }
 
+const readable = (text: unknown): text is string => typeof text === 'string' && isValid(parseISO(text));
+
+/** A date property's value, or null when there is none or it cannot be read as a date. */
 export const dateOf = (value: PropValue): DateValue | null => {
   if (!value) return null;
-  if (typeof value === 'string') return { start: value };
-  if (typeof value === 'object' && !Array.isArray(value) && 'start' in value && value.start) return value;
+  if (typeof value === 'string') return readable(value) ? { start: value } : null;
+  if (typeof value === 'object' && !Array.isArray(value) && 'start' in value && readable(value.start)) {
+    return readable(value.end) ? value : { start: value.start };
+  }
   return null;
 };
 

@@ -1,4 +1,4 @@
-import { format, formatDistanceToNowStrict, isToday, isYesterday, parseISO } from 'date-fns';
+import { format, formatDistanceToNowStrict, isToday, isValid, isYesterday, parseISO } from 'date-fns';
 import type { Block, Color } from '../types';
 
 export function cn(...classes: (string | false | null | undefined)[]) {
@@ -25,14 +25,16 @@ export function localDateString(date = new Date()) {
 
 /** "Edited 1h ago" style. */
 export function ago(value: string) {
-  const date = parseISO(value);
+  const date = parseISO(value ?? '');
+  if (!isValid(date)) return '';
   if (Date.now() - date.getTime() < 60_000) return 'just now';
   return formatDistanceToNowStrict(date, { addSuffix: true })
     .replace(/ minutes?/, 'm').replace(/ hours?/, 'h').replace(/ days?/, 'd').replace(/ months?/, 'mo').replace(/ years?/, 'y');
 }
 
 export function shortDate(value: string) {
-  const date = parseISO(value);
+  const date = parseISO(value ?? '');
+  if (!isValid(date)) return '';
   if (isToday(date)) return `Today at ${format(date, 'h:mm a')}`;
   if (isYesterday(date)) return `Yesterday at ${format(date, 'h:mm a')}`;
   return format(date, 'MMM d, yyyy');
