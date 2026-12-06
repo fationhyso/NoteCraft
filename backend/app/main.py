@@ -69,9 +69,11 @@ def serve_workspace(full_path: str):
         raise HTTPException(status_code=404, detail="API endpoint not found")
     if static_dir.is_dir():
         candidate = (static_dir / full_path).resolve()
-        if candidate.is_relative_to(static_dir) and candidate.is_file():
+        if candidate.is_relative_to(static_dir) and candidate.is_file() and candidate.name != "index.html":
             return FileResponse(candidate)
         index = static_dir / "index.html"
         if index.is_file():
-            return FileResponse(index)
+            # Always check for a new page: after an update it names new script files,
+            # and a stale copy would ask for files that no longer exist.
+            return FileResponse(index, headers={"Cache-Control": "no-cache"})
     return {"name": "Notecraft API", "docs": "/docs", "health": "/api/health"}

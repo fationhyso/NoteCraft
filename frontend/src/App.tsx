@@ -1,16 +1,34 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ComponentType } from 'react';
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import PageView from './components/PageView';
 import { LoadingScreen } from './components/ui';
 import WorkspaceLayout from './components/WorkspaceLayout';
 import { useAuth } from './context/AuthContext';
 
-const Login = lazy(() => import('./pages/Login'));
-const Home = lazy(() => import('./pages/Home'));
-const Library = lazy(() => import('./pages/Library'));
-const CalendarPage = lazy(() => import('./pages/CalendarPage'));
-const Trash = lazy(() => import('./pages/Trash'));
-const Settings = lazy(() => import('./pages/Settings'));
+/**
+ * Loads a part of the app on demand. After an update the old file names are gone, so a page
+ * opened before the update cannot load them: reload once to pick up the new version.
+ */
+function load<T extends ComponentType>(importer: () => Promise<{ default: T }>) {
+  return lazy(() => importer().then(
+    (module) => { sessionStorage.removeItem('notecraft.reloaded'); return module; },
+    (error) => {
+      if (!sessionStorage.getItem('notecraft.reloaded')) {
+        sessionStorage.setItem('notecraft.reloaded', '1');
+        window.location.reload();
+        return new Promise<never>(() => undefined);
+      }
+      throw error;
+    },
+  ));
+}
+
+const Login = load(() => import('./pages/Login'));
+const Home = load(() => import('./pages/Home'));
+const Library = load(() => import('./pages/Library'));
+const CalendarPage = load(() => import('./pages/CalendarPage'));
+const Trash = load(() => import('./pages/Trash'));
+const Settings = load(() => import('./pages/Settings'));
 
 function Protected() {
   const { user, loading } = useAuth();
