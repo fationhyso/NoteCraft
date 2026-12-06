@@ -1,6 +1,8 @@
-const TOKEN_KEY = 'studyos.token';
+import { isPreview, previewFetch, previewToken } from './preview';
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
+const TOKEN_KEY = 'notecraft.token';
+
+export const getToken = () => localStorage.getItem(TOKEN_KEY) ?? previewToken();
 export const setToken = (token: string | null) => {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
@@ -21,11 +23,14 @@ async function parseError(response: Response) {
     if (Array.isArray(data.detail)) return data.detail.map((item: { msg: string }) => item.msg).join(', ');
     return 'Something went wrong. Please try again.';
   } catch {
-    return response.statusText || 'Unable to connect to StudyOS.';
+    return response.statusText || 'Unable to reach Notecraft.';
   }
 }
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  // A preview build answers from an example workspace kept in this browser,
+  // so the app can be tried with no server. A normal build skips this.
+  if (isPreview()) return previewFetch<T>(path, options);
   const token = getToken();
   const headers = new Headers(options.headers);
   if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -33,25 +38,17 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   const response = await fetch(`/api${path}`, { ...options, headers });
   if (response.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/signup')) {
     setToken(null);
-    window.dispatchEvent(new Event('studyos:unauthorized'));
+    window.dispatchEvent(new Event('notecraft:unauthorized'));
   }
   if (!response.ok) throw new ApiError(await parseError(response), response.status);
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
-export async function getDocumentBlob(documentId: number): Promise<Blob> {
-  const token = getToken();
-  const response = await fetch(`/api/documents/${documentId}/file`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  if (!response.ok) throw new ApiError(await parseError(response), response.status);
-  return response.blob();
-}
+export const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 
-export async function downloadDocument(documentId: number, filename: string) {
-  const blob = await getDocumentBlob(documentId);
-  const url = URL.createObjectURL(blob);
+export function downloadText(filename: string, content: string, type = 'text/markdown;charset=utf-8') {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
@@ -59,13 +56,11 @@ export async function downloadDocument(documentId: number, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-
-export function downloadMarkdownNote(title: string, content: string) {
-  const name = title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim().slice(0, 120) || 'Untitled';
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/markdown;charset=utf-8' }));
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = name.toLowerCase().endsWith('.md') ? name : `${name}.md`;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+/** Uploads an image and returns the address to show it from. */
+export async function uploadImage(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) throw new ApiError('Choose an image file', 415);
+  const body = new FormData();
+  body.append('file', file);
+  const result = await api<{ url: string }>('/uploads', { method: 'POST', body });
+  return result.url;
 }

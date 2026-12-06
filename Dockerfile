@@ -15,18 +15,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends tesseract-ocr curl \
+    && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd --gid 10001 studyos \
-    && useradd --uid 10001 --gid studyos --no-create-home studyos
+    && groupadd --gid 10001 notecraft \
+    && useradd --uid 10001 --gid notecraft --no-create-home notecraft
 
 COPY backend/requirements.txt ./requirements.txt
 RUN pip install -r requirements.txt
 COPY backend/app ./app
 COPY --from=frontend-build /build/dist ./static
-RUN mkdir -p /app/data/uploads && chown -R studyos:studyos /app
+RUN mkdir -p /app/data && chown -R notecraft:notecraft /app
 
-USER studyos
+USER notecraft
 VOLUME ["/app/data"]
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

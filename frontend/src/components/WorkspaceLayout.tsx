@@ -1,27 +1,82 @@
 import { Menu } from 'lucide-react';
-import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { PagesProvider, usePages } from '../context/PagesContext';
+import { cn } from '../lib/utils';
+import MovePicker from './MovePicker';
+import PageView from './PageView';
+import SearchModal from './SearchModal';
 import Sidebar from './Sidebar';
+import { LoadingScreen } from './ui';
 
 export default function WorkspaceLayout() {
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('studyos.sidebar') === 'collapsed');
+  return <PagesProvider><Shell /></PagesProvider>;
+}
+
+/** The signed-in app: sidebar, the open page, and a side peek on the right. */
+function Shell() {
+  const { loaded, peek, setPeek, searchOpen, setSearchOpen } = usePages();
+  const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('notecraft.sidebar') === 'collapsed');
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 860px)').matches);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const toggleCollapsed = () => setCollapsed((value) => {
-    localStorage.setItem('studyos.sidebar', value ? 'expanded' : 'collapsed');
-    return !value;
-  });
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 860px)');
+    const onChange = () => setMobile(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => { localStorage.setItem('notecraft.sidebar', collapsed ? 'collapsed' : 'open'); }, [collapsed]);
+  useEffect(() => { setMobileOpen(false); }, [pathname]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const mod = event.metaKey || event.ctrlKey;
+      if (mod && event.key.toLowerCase() === 'k') { event.preventDefault(); setSearchOpen(true); }
+      if (mod && event.key === '\\') { event.preventDefault(); if (mobile) setMobileOpen((o) => !o); else setCollapsed((c) => !c); }
+      if (mod && event.key.toLowerCase() === 'p' && !event.shiftKey) { event.preventDefault(); setSearchOpen(true); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobile, setSearchOpen]);
+
+  if (!loaded) return <LoadingScreen />;
+
+  const sidebarHidden = mobile ? !mobileOpen : collapsed;
 
   return (
-    <div className="relative flex h-screen overflow-hidden">
-      <div className="backdrop-light" aria-hidden="true" />
-      <Sidebar collapsed={collapsed} onCollapse={toggleCollapsed} mobileOpen={mobileOpen} onMobileClose={() => setMobileOpen(false)} />
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        {/* Mobile only: the sidebar is hidden below lg, so keep a way to open it. */}
-        <button className="icon-btn glass fixed left-3 top-3 z-30 h-10 w-10 rounded-2xl text-ink lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={19} /></button>
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-6 pt-16 lg:pt-3">
-          <Outlet />
-        </main>
-      </div>
+    <div className="flex h-screen overflow-hidden bg-paper text-ink">
+      {mobile && mobileOpen && <button aria-label="Close sidebar" className="fixed inset-0 z-30 bg-black/30" onClick={() => setMobileOpen(false)} />}
+      <aside
+        className={cn(
+          'z-40 h-full w-[248px] shrink-0 border-r border-line transition-[margin,transform] duration-200',
+          mobile ? 'fixed left-0 top-0 shadow-dialog' : 'relative',
+          sidebarHidden && (mobile ? '-translate-x-full' : '-ml-[248px]'),
+        )}
+      >
+        <Sidebar onCollapse={() => (mobile ? setMobileOpen(false) : setCollapsed(true))} mobile={mobile} onNavigate={() => mobile && setMobileOpen(false)} />
+      </aside>
+
+      <main className="relative min-w-0 flex-1" style={{ '--topbar-pad': sidebarHidden ? '48px' : '12px' } as CSSProperties}>
+        {sidebarHidden && (
+          <button className="icon-btn absolute left-2.5 top-2 z-20" aria-label="Open sidebar" onClick={() => (mobile ? setMobileOpen(true) : setCollapsed(false))}><Menu size={17} /></button>
+        )}
+        <div className="h-full overflow-hidden"><Outlet /></div>
+      </main>
+
+      {peek !== null && (
+        <>
+          {mobile && <button aria-label="Close preview" className="fixed inset-0 z-30 bg-black/30" onClick={() => setPeek(null)} />}
+          <aside className={cn('z-40 h-full shrink-0 border-l border-line bg-paper shadow-dialog animate-slide-in', mobile ? 'fixed right-0 top-0 w-full' : 'relative w-[min(46vw,760px)]')}>
+            <PageView key={peek} id={peek} mode="peek" />
+          </aside>
+        </>
+      )}
+
+      {searchOpen && <SearchModal onClose={() => setSearchOpen(false)} />}
+      <MovePicker />
     </div>
   );
 }

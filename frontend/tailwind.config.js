@@ -1,12 +1,10 @@
 /** @type {import('tailwindcss').Config} */
 
-// Glass tokens carry their own default alpha (see index.css). An opacity
-// modifier like `bg-surface/60` scales that alpha instead of replacing it,
-// so translucent panes never turn into solid ink-coloured blocks.
-const glassColor = (name) => ({ opacityValue }) =>
-  opacityValue === undefined || opacityValue === '1'
-    ? `rgb(var(--${name}) / var(--${name}-a))`
-    : `rgb(var(--${name}) / calc(var(--${name}-a) * ${opacityValue}))`;
+/*
+ * Notecraft theme. Colours are channel triplets declared in index.css, so the
+ * `/50` opacity modifier works and dark mode only re-points the variables.
+ */
+const withAlpha = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 
 export default {
   darkMode: 'class',
@@ -14,36 +12,39 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: glassColor('canvas'),
-        surface: glassColor('surface'),
-        raised: glassColor('raised'),
-        sidebar: glassColor('sidebar'),
-        line: glassColor('line'),
-        ink: 'rgb(var(--ink) / <alpha-value>)',
-        muted: 'rgb(var(--muted) / <alpha-value>)',
-        accent: {
-          DEFAULT: '#4e7a5c',
-          hover: '#42694f',
-          soft: 'rgb(78 122 92 / .14)',
-          dark: '#29402f',
+        paper: withAlpha('paper'),
+        side: withAlpha('side'),
+        float: withAlpha('float'),
+        line: withAlpha('line'),
+        ink: {
+          DEFAULT: withAlpha('ink'),
+          strong: withAlpha('ink-strong'),
+          muted: withAlpha('ink-muted'),
+          faint: withAlpha('ink-faint'),
         },
+        hover: 'rgb(var(--hover) / var(--hover-alpha))',
+        accent: { DEFAULT: '#2383e2', hover: '#0077d4', soft: 'rgb(35 131 226 / .14)' },
+        danger: '#eb5757',
       },
-      fontFamily: { sans: ['Inter Variable', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+      fontFamily: {
+        sans: ['Inter Variable', 'ui-sans-serif', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Helvetica', 'Arial', 'sans-serif'],
+        mono: ['SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+        serif: ['Lyon-Text', 'Georgia', 'ui-serif', 'serif'],
+      },
       boxShadow: {
-        soft: 'inset 0 1px 0 rgb(var(--edge)), 0 1px 2px rgb(var(--shade) / .05), 0 18px 48px -20px rgb(var(--shade) / .22)',
-        float: 'inset 0 1px 0 rgb(var(--edge)), 0 2px 6px rgb(var(--shade) / .06), 0 30px 70px -24px rgb(var(--shade) / .34)',
-        sm: 'inset 0 1px 0 rgb(var(--edge)), 0 1px 3px rgb(var(--shade) / .08)',
-        md: 'inset 0 1px 0 rgb(var(--edge)), 0 6px 18px -6px rgb(var(--shade) / .18)',
+        menu: 'rgba(15,15,15,.05) 0 0 0 1px, rgba(15,15,15,.1) 0 3px 6px, rgba(15,15,15,.2) 0 9px 24px',
+        card: 'rgba(15,15,15,.1) 0 0 0 1px, rgba(15,15,15,.1) 0 2px 4px',
+        dialog: 'rgba(15,15,15,.05) 0 0 0 1px, rgba(15,15,15,.1) 0 5px 10px, rgba(15,15,15,.2) 0 15px 40px',
       },
       animation: {
-        'fade-in': 'fadeIn .25s ease-out',
-        'slide-up': 'slideUp .35s cubic-bezier(.16,1,.3,1)',
-        shimmer: 'shimmer 1.8s linear infinite',
+        'fade-in': 'fadeIn .12s ease-out',
+        'pop-in': 'popIn .14s cubic-bezier(.16,1,.3,1)',
+        'slide-in': 'slideIn .2s cubic-bezier(.16,1,.3,1)',
       },
       keyframes: {
         fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
-        slideUp: { from: { opacity: '0', transform: 'translateY(10px) scale(.985)' }, to: { opacity: '1', transform: 'translateY(0) scale(1)' } },
-        shimmer: { from: { backgroundPosition: '200% 0' }, to: { backgroundPosition: '-200% 0' } },
+        popIn: { from: { opacity: '0', transform: 'scale(.98)' }, to: { opacity: '1', transform: 'scale(1)' } },
+        slideIn: { from: { transform: 'translateX(24px)', opacity: '0' }, to: { transform: 'translateX(0)', opacity: '1' } },
       },
     },
   },

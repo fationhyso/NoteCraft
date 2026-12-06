@@ -4,7 +4,7 @@ type Theme = 'light' | 'dark';
 const ThemeContext = createContext<{ theme: Theme; toggleTheme: () => void } | null>(null);
 
 function initialTheme(): Theme {
-  const saved = localStorage.getItem('studyos.theme');
+  const saved = localStorage.getItem('notecraft.theme') ?? localStorage.getItem('studyos.theme');
   if (saved === 'light' || saved === 'dark') return saved;
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
@@ -14,8 +14,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     document.documentElement.style.colorScheme = theme;
-    localStorage.setItem('studyos.theme', theme);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0a100e' : '#ecf1ed');
+    localStorage.setItem('notecraft.theme', theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#191919' : '#ffffff');
   }, [theme]);
   const value = useMemo(() => ({ theme, toggleTheme: () => setTheme((current) => current === 'dark' ? 'light' : 'dark') }), [theme]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

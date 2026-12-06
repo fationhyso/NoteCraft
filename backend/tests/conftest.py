@@ -1,11 +1,8 @@
 import os
 import tempfile
 
-TEST_DATA = tempfile.mkdtemp(prefix="studyos-tests-")
+TEST_DATA = tempfile.mkdtemp(prefix="notecraft-tests-")
 os.environ["DATA_DIR"] = TEST_DATA
-os.environ["OPENAI_API_KEY"] = ""
-os.environ["DEEPSEEK_API_KEY"] = ""
-os.environ["AI_PROVIDER"] = "openai"
 
 import pytest
 from fastapi.testclient import TestClient

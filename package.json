@@ -1,0 +1,11 @@
+{
+  "name": "notecraft",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Build and preview the Notecraft web front end",
+  "type": "module",
+  "scripts": {
+    "build": "node build-frontend.mjs",
+    "preview": "node serve-dist.mjs"
+  }
+}

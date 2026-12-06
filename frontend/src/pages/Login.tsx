@@ -1,79 +1,93 @@
-import { ArrowRight, BookOpenCheck, Check, Eye, EyeOff, LockKeyhole } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Button, Logo, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { Moon, Sun } from 'lucide-react';
 
-export default function Login() {
+/** A single, centred sign-in card that can switch to creating an account. */
+export default function Login({ createAccount = false }: { createAccount?: boolean }) {
   const { user, loading: authLoading, login, signup } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup'>(createAccount ? 'signup' : 'login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   if (authLoading) return <div className="flex min-h-screen items-center justify-center"><Spinner /></div>;
   if (user) return <Navigate to="/" replace />;
 
+  const isLogin = mode === 'login';
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
     setSubmitting(true);
     try {
-      if (mode === 'login') await login(email, password);
+      if (isLogin) await login(email, password);
       else await signup(name, email, password);
-      navigate('/');
+      navigate('/', { replace: true });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to sign in');
+      setError(reason instanceof Error ? reason.message : 'Unable to log in');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="relative flex min-h-screen gap-3 p-0 lg:p-3">
-      <div className="backdrop-light" aria-hidden="true" />
-      <section className="glass relative z-10 hidden w-[46%] overflow-hidden rounded-[28px] p-12 lg:flex lg:flex-col xl:p-16">
-        <Logo className="relative" />
-        <div className="relative my-auto max-w-lg">
-          <h1 className="text-5xl font-semibold leading-[1.04] tracking-[-.055em] xl:text-[64px]">Make space for<br />what matters.</h1>
-          <p className="mt-6 max-w-md text-base leading-7 text-muted">Turn scattered materials into a focused plan. Your notes, schedule, and files—in one private workspace.</p>
-          <ul className="mt-10 space-y-3">
-            {['A study plan that adapts to your goals', 'Answers with citations from your own files', 'Self-hosted, private, and always yours'].map((item) => <li key={item} className="flex items-center gap-3 text-sm"><span className="chip h-6 w-6 rounded-full bg-accent-soft text-accent dark:text-emerald-300"><Check size={13} strokeWidth={2.6} /></span>{item}</li>)}
-          </ul>
-        </div>
-        <p className="relative text-xs text-muted">Less organizing. More understanding.</p>
-      </section>
+    <div className="relative flex min-h-screen items-center justify-center bg-paper px-4 py-10">
+      <button className="icon-btn absolute right-4 top-4" onClick={toggleTheme} aria-label="Toggle color theme">
+        {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+      </button>
 
-      <section className="relative z-10 flex flex-1 items-center justify-center px-4 py-10 sm:px-10">
-        <button className="icon-btn glass absolute right-5 top-5 rounded-2xl" onClick={toggleTheme} aria-label="Toggle color theme">{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
-        <div className="glass-raised w-full max-w-[440px] rounded-[28px] p-7 animate-slide-up sm:p-10">
-          <Logo className="mb-8 lg:hidden" />
-          <div className="mb-8">
-            <div className="chip mb-5 h-11 w-11 rounded-2xl bg-accent-soft text-accent dark:text-emerald-300">{mode === 'login' ? <LockKeyhole size={20} /> : <BookOpenCheck size={20} />}</div>
-            <h2 className="text-3xl font-semibold tracking-[-.04em]">{mode === 'login' ? 'Welcome back' : 'Create your space'}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">{mode === 'login' ? 'Pick up right where you left off.' : 'A fresh start for your best work yet.'}</p>
-          </div>
+      <div className="w-full max-w-[380px]">
+        <div className="mb-8 flex flex-col items-center gap-3"><Logo size={44} /><h1 className="text-[26px] font-bold text-ink-strong">{isLogin ? 'Log in to Notecraft' : 'Create your Notecraft account'}</h1><p className="text-[14px] text-ink-muted">Your private notes, docs and databases.</p></div>
+
+        <div>
+
           <form onSubmit={submit} className="space-y-4">
-            {mode === 'signup' && <div><label className="label" htmlFor="name">Your name</label><input id="name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="How should we greet you?" required maxLength={80} autoComplete="name" /></div>}
-            <div><label className="label" htmlFor="email">Email address</label><input id="email" type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required autoComplete="email" /></div>
+            {!isLogin && (
+              <div>
+                <label className="label" htmlFor="name">Name</label>
+                <input id="name" className="field" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="name" />
+              </div>
+            )}
+            <div>
+              <label className="label" htmlFor="email">Email</label>
+              <input id="email" type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" autoFocus />
+            </div>
             <div>
               <label className="label" htmlFor="password">Password</label>
-              <div className="relative"><input id="password" type={showPassword ? 'text' : 'password'} className="field pr-11" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'} minLength={8} maxLength={72} required autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /><button type="button" onClick={() => setShowPassword(!showPassword)} className="icon-btn absolute right-1 top-1" aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+              <input
+                id="password"
+                type="password"
+                className="field"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={isLogin ? '' : 'At least 8 characters'}
+                minLength={8}
+                maxLength={72}
+                required
+                autoComplete={isLogin ? 'current-password' : 'new-password'}
+              />
             </div>
-            {error && <div role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
-            <Button type="submit" className="w-full" loading={submitting}>{mode === 'login' ? 'Sign in to StudyOS' : 'Create my workspace'}<ArrowRight size={16} /></Button>
+
+            {error && <div role="alert" className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-[14px] text-danger">{error}</div>}
+
+            <Button type="submit" className="h-9 w-full" loading={submitting}>{isLogin ? 'Continue' : 'Create account'}</Button>
           </form>
-          <p className="mt-6 text-center text-sm text-muted">{mode === 'login' ? 'New to StudyOS?' : 'Already have an account?'} <button className="font-semibold text-accent hover:underline" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); }}>{mode === 'login' ? 'Create an account' : 'Sign in'}</button></p>
-          <p className="mt-8 text-center text-[11px] leading-5 text-muted">Your account is local to this StudyOS server.<br />No tracking. No third-party analytics.</p>
         </div>
-      </section>
+
+        <p className="mt-6 text-center text-[14px] text-ink-muted">
+          {isLogin ? 'No account yet?' : 'Already have an account?'}{' '}
+          <button className="font-medium text-accent hover:underline" onClick={() => { setMode(isLogin ? 'signup' : 'login'); setError(''); }}>
+            {isLogin ? 'Create one' : 'Log in'}
+          </button>
+        </p>
+      </div>
     </div>
   );
 }

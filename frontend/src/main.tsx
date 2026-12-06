@@ -25,5 +25,5 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 // The installable-app version briefly shipped a service worker; remove it from browsers that picked it up.
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(registrations => registrations.forEach(registration => registration.unregister())).catch(() => undefined);
-  if ('caches' in window) caches.keys().then(keys => keys.filter(key => key.startsWith('studyos-')).forEach(key => caches.delete(key))).catch(() => undefined);
+  if ('caches' in window) caches.keys().then(keys => keys.filter(key => key.startsWith('studyos-') || key.startsWith('notecraft-')).forEach(key => caches.delete(key))).catch(() => undefined);
 }

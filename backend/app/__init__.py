@@ -1,1 +1,1 @@
-"""StudyOS API package."""
+"""Notecraft API package."""

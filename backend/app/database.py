@@ -1,6 +1,6 @@
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
@@ -29,3 +29,25 @@ def get_db() -> Generator[Session, None, None]:
         yield db
     finally:
         db.close()
+
+
+def upgrade_schema() -> None:
+    """Brings a database made by an older version up to date. Safe to run on every start.
+
+    ``create_all`` makes missing tables but never changes existing ones, so the columns
+    added since then are added here.
+    """
+    columns = {column["name"] for column in inspect(engine).get_columns("pages")}
+    with engine.begin() as connection:
+        if "team_id" not in columns:
+            connection.execute(text("ALTER TABLE pages ADD COLUMN team_id INTEGER REFERENCES teams(id) ON DELETE CASCADE"))
+            connection.execute(text("CREATE INDEX IF NOT EXISTS ix_pages_team_id ON pages (team_id)"))
+        if "edited_by_id" not in columns:
+            connection.execute(text("ALTER TABLE pages ADD COLUMN edited_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL"))
+        # Favourites used to be a flag on the page; they are per person now.
+        connection.execute(text(
+            "INSERT INTO favorites (user_id, page_id, created_at) "
+            "SELECT p.user_id, p.id, CURRENT_TIMESTAMP FROM pages p WHERE p.is_favorite = :yes "
+            "AND NOT EXISTS (SELECT 1 FROM favorites f WHERE f.user_id = p.user_id AND f.page_id = p.id)"
+        ), {"yes": True})
+        connection.execute(text("UPDATE pages SET is_favorite = :no WHERE is_favorite = :yes"), {"yes": True, "no": False})
